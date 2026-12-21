@@ -1,0 +1,23 @@
+name: Chibi TTS
+version: "0.1.4"
+slug: chibi-tts
+description: Japanese text-to-speech (chibi-tts, yamato/mio voices) via Wyoming protocol and HTTP
+url: https://github.com/simulacra-inc/chibi-tts
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+watchdog: http://[HOST]:10201/health
+ports:
+  10200/tcp: 10200
+  10201/tcp: 10201
+ports_description:
+  10200/tcp: Wyoming protocol (TTS for Assist / Wyoming integration)
+  10201/tcp: HTTP synthesis API (POST /synthesize, GET /health)
+options:
+  voice: yamato
+  http_token: ""
+schema:
+  voice: list(yamato|mio)
+  http_token: str?

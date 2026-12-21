@@ -1,0 +1,15 @@
+{
+  "name": "chibi-tts-addon",
+  "version": "0.1.4",
+  "private": true,
+  "type": "module",
+  "description": "Home Assistant add-on: chibi-tts (yamato/mio) via Wyoming protocol and HTTP",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "chibi-runtime": "0.2.0",
+    "wasm-media-encoders": "0.7.0"
+  }
+}
