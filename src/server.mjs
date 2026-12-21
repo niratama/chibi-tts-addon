@@ -21,7 +21,7 @@ import { normalizeForSpeech } from "./normalize.mjs";
 import { R2Client } from "./r2.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.5";
+const VERSION = "0.1.6";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
@@ -450,7 +450,9 @@ const httpServer = http.createServer((req, res) => {
         const key = `announce/${stamp}-${suffix}.mp3`;
         await r2Client.putObject(key, audio);
         const deleted = await r2Client.cleanupOld("announce/", 3);
-        const publicUrl = `${options.r2PublicBase.replace(/\/$/, "")}/${key}`;
+        // Presigned URL (10 min): bucket can stay private, no custom
+        // domain needed. r2_public_base is kept for compatibility only.
+        const publicUrl = r2Client.presignGet(key, 600);
         sendJson(res, 200, { url: publicUrl, key, durationMs });
         console.log(
           `http announce voice=${voice} chars=${text.length} ` +

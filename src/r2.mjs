@@ -87,6 +87,50 @@ export class R2Client {
     await this.request("PUT", key, { body: data, contentType });
   }
 
+  // Presigned GET URL (SigV4 query-string auth). Lets the bucket stay
+  // private: Echo fetches the MP3 with no credentials, and the URL
+  // expires after expiresSec seconds.
+  presignGet(key, expiresSec = 600) {
+    const path = `/${this.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const dateStamp = amzDate.slice(0, 8);
+    const scope = `${dateStamp}/auto/s3/aws4_request`;
+    const params = new URLSearchParams({
+      "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+      "X-Amz-Credential": `${this.accessKeyId}/${scope}`,
+      "X-Amz-Date": amzDate,
+      "X-Amz-Expires": String(expiresSec),
+      "X-Amz-SignedHeaders": "host",
+    });
+    const canonicalQuery = [...params.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join("&");
+    const canonicalRequest = [
+      "GET",
+      path,
+      canonicalQuery,
+      `host:${this.host}\n`,
+      "host",
+      "UNSIGNED-PAYLOAD",
+    ].join("\n");
+    const stringToSign = [
+      "AWS4-HMAC-SHA256",
+      amzDate,
+      scope,
+      sha256Hex(canonicalRequest),
+    ].join("\n");
+    let signingKey = hmac(`AWS4${this.secretAccessKey}`, dateStamp);
+    signingKey = hmac(signingKey, "auto");
+    signingKey = hmac(signingKey, "s3");
+    signingKey = hmac(signingKey, "aws4_request");
+    const signature = createHmac("sha256", signingKey)
+      .update(stringToSign)
+      .digest("hex");
+    return `https://${this.host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+  }
+
   async deleteObject(key) {
     await this.request("DELETE", key);
   }

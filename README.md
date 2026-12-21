@@ -46,10 +46,11 @@ URLs via `media_player.play_media`). For Echo announcements, use
 Cloudflare R2 bucket, and returns the public URL to play with SSML
 `<audio src="..."/>` through a notify entity. Configure the R2 options
 (`r2_account_id`, `r2_access_key_id`, `r2_secret_access_key`,
-`r2_bucket`, `r2_public_base`) with a bucket-scoped Object Read & Write
+`r2_bucket`) with a bucket-scoped Object Read & Write
 token; bucket-scoped tokens only work with the S3-compatible API, which
 is what the add-on uses. Uploaded announcements under `announce/` are
-deleted after 3 days.
+deleted after 3 days. The returned URL is a presigned GET URL
+(valid 10 minutes), so the bucket can stay private with no custom domain.
 
 ## HTTP API
 
@@ -84,7 +85,7 @@ default `mp3`). The response carries an `X-Audio-Duration-Ms` header.
 and `/announce` require the bearer token only when `http_token` is set.
 
 ```bash
-# Synthesize + upload to R2, returns {"url": "https://voice.poi.jp/announce/...mp3", ...}
+# Synthesize + upload to R2, returns {"url": "https://<account>.r2.cloudflarestorage.com/...mp3?X-Amz-...", ...}
 curl -X POST http://<ha-host>:10201/announce \
   -H 'Content-Type: application/json' \
   -d '{"text":"おはようございます。","voice":"yamato"}'

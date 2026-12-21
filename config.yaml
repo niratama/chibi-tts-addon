@@ -1,5 +1,5 @@
 name: Chibi TTS
-version: "0.1.5"
+version: "0.1.6"
 slug: chibi-tts
 description: Japanese text-to-speech (chibi-tts, yamato/mio voices) via Wyoming protocol and HTTP
 url: https://github.com/niratama/chibi-tts-addon
