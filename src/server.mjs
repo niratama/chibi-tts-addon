@@ -18,8 +18,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { load, limitPeak } from "chibi-runtime/tts";
 import { createMp3Encoder } from "wasm-media-encoders";
 import { normalizeForSpeech } from "./normalize.mjs";
+import { R2Client } from "./r2.mjs";
+import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.4";
+const VERSION = "0.1.5";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
@@ -46,6 +48,16 @@ function loadOptions() {
     host: process.env.HOST || "0.0.0.0",
     modelsBase:
       process.env.MODELS_BASE || new URL("../models/", import.meta.url).href,
+    r2AccountId: fileOptions.r2_account_id || process.env.R2_ACCOUNT_ID || "",
+    r2AccessKeyId:
+      fileOptions.r2_access_key_id || process.env.R2_ACCESS_KEY_ID || "",
+    r2SecretAccessKey:
+      fileOptions.r2_secret_access_key || process.env.R2_SECRET_ACCESS_KEY || "",
+    r2Bucket: fileOptions.r2_bucket || process.env.R2_BUCKET || "goma-voice",
+    r2PublicBase:
+      fileOptions.r2_public_base ||
+      process.env.R2_PUBLIC_BASE ||
+      "https://voice.poi.jp",
   };
 }
 
@@ -74,6 +86,21 @@ console.log(
 // are synchronous CPU work, so requests naturally serialize on the event
 // loop; the 500-character cap keeps each block well under a second.
 const mp3Encoder = await createMp3Encoder();
+
+const r2Client =
+  options.r2AccountId && options.r2AccessKeyId && options.r2SecretAccessKey
+    ? new R2Client({
+        accountId: options.r2AccountId,
+        accessKeyId: options.r2AccessKeyId,
+        secretAccessKey: options.r2SecretAccessKey,
+        bucket: options.r2Bucket,
+      })
+    : null;
+console.log(
+  r2Client
+    ? `r2 announce upload enabled bucket=${options.r2Bucket} publicBase=${options.r2PublicBase}`
+    : "r2 announce upload disabled (options not set)",
+);
 
 function synthesize(text, voice) {
   const { audio } = speaker.speak(normalizeForSpeech(text), { voice });
@@ -348,7 +375,7 @@ const httpServer = http.createServer((req, res) => {
     });
     return;
   }
-  if (url.pathname !== "/synthesize") {
+  if (url.pathname !== "/synthesize" && url.pathname !== "/announce") {
     sendJson(res, 404, { error: "not found" });
     return;
   }
@@ -374,7 +401,7 @@ const httpServer = http.createServer((req, res) => {
     }
     chunks.push(chunk);
   });
-  req.on("end", () => {
+  req.on("end", async () => {
     let body;
     try {
       body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -396,14 +423,47 @@ const httpServer = http.createServer((req, res) => {
       sendJson(res, 400, { error: `unknown voice: ${voice}`, voices });
       return;
     }
-    const format = body.format ?? "mp3";
-    if (format !== "mp3" && format !== "wav") {
-      sendJson(res, 400, { error: `unknown format: ${format}` });
-      return;
-    }
     const t = performance.now();
     try {
       const { floats, pcm, durationMs } = synthesize(text, voice);
+      if (url.pathname === "/announce") {
+        // Synthesize, upload the MP3 to R2, return its public URL for
+        // Echo SSML <audio> playback.
+        if (!r2Client) {
+          sendJson(res, 501, {
+            error:
+              "R2 is not configured (set r2_account_id, r2_access_key_id, r2_secret_access_key in add-on options)",
+          });
+          return;
+        }
+        const audio = encodeMp3(floats);
+        const stamp = new Date()
+          .toISOString()
+          .replace(/[-:]/g, "")
+          .replace(/\..+/, "")
+          .replace("T", "-");
+        const suffix = createHash("sha256")
+          .update(text)
+          .update(randomBytes(8))
+          .digest("hex")
+          .slice(0, 12);
+        const key = `announce/${stamp}-${suffix}.mp3`;
+        await r2Client.putObject(key, audio);
+        const deleted = await r2Client.cleanupOld("announce/", 3);
+        const publicUrl = `${options.r2PublicBase.replace(/\/$/, "")}/${key}`;
+        sendJson(res, 200, { url: publicUrl, key, durationMs });
+        console.log(
+          `http announce voice=${voice} chars=${text.length} ` +
+            `audio=${durationMs}ms bytes=${audio.length} key=${key} ` +
+            `cleaned=${deleted} took=${(performance.now() - t).toFixed(0)}ms`,
+        );
+        return;
+      }
+      const format = body.format ?? "mp3";
+      if (format !== "mp3" && format !== "wav") {
+        sendJson(res, 400, { error: `unknown format: ${format}` });
+        return;
+      }
       const audio = format === "mp3" ? encodeMp3(floats) : encodeWav(pcm);
       res.writeHead(200, {
         "Content-Type": format === "mp3" ? "audio/mpeg" : "audio/wav",
@@ -417,8 +477,8 @@ const httpServer = http.createServer((req, res) => {
           `took=${(performance.now() - t).toFixed(0)}ms`,
       );
     } catch (err) {
-      console.error(`http synthesize error: ${err.stack}`);
-      sendJson(res, 500, { error: "synthesis failed" });
+      console.error(`http ${url.pathname} error: ${err.stack}`);
+      sendJson(res, 500, { error: "synthesis or upload failed" });
     }
   });
 });

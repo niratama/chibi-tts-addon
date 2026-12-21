@@ -1,8 +1,8 @@
 name: Chibi TTS
-version: "0.1.4"
+version: "0.1.5"
 slug: chibi-tts
 description: Japanese text-to-speech (chibi-tts, yamato/mio voices) via Wyoming protocol and HTTP
-url: https://github.com/simulacra-inc/chibi-tts
+url: https://github.com/niratama/chibi-tts-addon
 arch:
   - amd64
   - aarch64
@@ -14,10 +14,20 @@ ports:
   10201/tcp: 10201
 ports_description:
   10200/tcp: Wyoming protocol (TTS for Assist / Wyoming integration)
-  10201/tcp: HTTP synthesis API (POST /synthesize, GET /health)
+  10201/tcp: HTTP API (POST /synthesize, POST /announce, GET /health)
 options:
   voice: yamato
   http_token: ""
+  r2_account_id: ""
+  r2_access_key_id: ""
+  r2_secret_access_key: ""
+  r2_bucket: goma-voice
+  r2_public_base: https://voice.poi.jp
 schema:
   voice: list(yamato|mio)
   http_token: str?
+  r2_account_id: str?
+  r2_access_key_id: str?
+  r2_secret_access_key: password?
+  r2_bucket: str?
+  r2_public_base: str?

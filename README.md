@@ -41,10 +41,15 @@ no text leaves the machine.
    with `tts.speak` targeting a media player.
 
 Note: `tts.speak` to an Echo does not work (Amazon does not accept MP3
-URLs via `media_player.play_media`). For Echo announcements, synthesize
-an MP3 via the HTTP API, host it at a public HTTPS URL, and play it with
-SSML `<audio src="..."/>` through a notify entity. That hosting step is
-separate from this add-on.
+URLs via `media_player.play_media`). For Echo announcements, use
+`POST /announce`: the add-on synthesizes an MP3, uploads it to a
+Cloudflare R2 bucket, and returns the public URL to play with SSML
+`<audio src="..."/>` through a notify entity. Configure the R2 options
+(`r2_account_id`, `r2_access_key_id`, `r2_secret_access_key`,
+`r2_bucket`, `r2_public_base`) with a bucket-scoped Object Read & Write
+token; bucket-scoped tokens only work with the S3-compatible API, which
+is what the add-on uses. Uploaded announcements under `announce/` are
+deleted after 3 days.
 
 ## HTTP API
 
@@ -76,7 +81,18 @@ Request body: `text` (required, max 500 characters), `voice`
 (`yamato`/`mio`, default from add-on options), `format` (`mp3`/`wav`,
 default `mp3`). The response carries an `X-Audio-Duration-Ms` header.
 `/health` is always open (used by the add-on watchdog); `/synthesize`
-requires the bearer token only when `http_token` is set.
+and `/announce` require the bearer token only when `http_token` is set.
+
+```bash
+# Synthesize + upload to R2, returns {"url": "https://voice.poi.jp/announce/...mp3", ...}
+curl -X POST http://<ha-host>:10201/announce \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"おはようございます。","voice":"yamato"}'
+```
+
+Text is normalized before synthesis (Markdown decorations stripped,
+`H:MM` times, `〜` ranges, and `YYYY/MM/DD` dates converted to natural
+Japanese readings).
 
 Ports 10200/10201 are also published on the HA host by default; you can
 unpublish them in the add-on's Network settings if you only use the
