@@ -21,7 +21,7 @@ import { normalizeForSpeech } from "./normalize.mjs";
 import { R2Client } from "./r2.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.11";
+const VERSION = "0.1.12";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
@@ -55,10 +55,6 @@ function loadOptions() {
     r2SecretAccessKey:
       fileOptions.r2_secret_access_key || process.env.R2_SECRET_ACCESS_KEY || "",
     r2Bucket: fileOptions.r2_bucket || process.env.R2_BUCKET || "goma-voice",
-    r2PublicBase:
-      fileOptions.r2_public_base ||
-      process.env.R2_PUBLIC_BASE ||
-      "https://voice.poi.jp",
   };
 }
 
@@ -118,7 +114,7 @@ const r2Client =
     : null;
 console.log(
   r2Client
-    ? `r2 announce upload enabled bucket=${options.r2Bucket} publicBase=${options.r2PublicBase}`
+    ? `r2 announce upload enabled bucket=${options.r2Bucket}`
     : "r2 announce upload disabled (options not set)",
 );
 
@@ -474,7 +470,6 @@ const httpServer = http.createServer((req, res) => {
         await r2Client.putObject(key, audio);
         const deleted = await r2Client.cleanupOld("announce/", 3);
         // Presigned URL (10 min): bucket can stay private, no custom
-        // domain needed. r2_public_base is kept for compatibility only.
         const publicUrl = r2Client.presignGet(key, 600);
         sendJson(res, 200, { url: publicUrl, key, durationMs });
         console.log(

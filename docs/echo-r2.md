@@ -84,7 +84,6 @@ In the add-on Configuration tab:
 | `r2_access_key_id` | Access Key ID from the token |
 | `r2_secret_access_key` | Secret Access Key from the token |
 | `r2_bucket` | Bucket name (default `goma-voice`) |
-| `r2_public_base` | Unused since presigned URLs; leave as-is |
 
 Restart the add-on and check the log for
 `r2 announce upload enabled bucket=...`. If the options are missing,
