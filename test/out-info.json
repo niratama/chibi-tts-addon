@@ -1,0 +1,51 @@
+{
+  "asr": [],
+  "tts": [
+    {
+      "name": "chibi-tts",
+      "attribution": {
+        "name": "simulacra-inc",
+        "url": "https://github.com/simulacra-inc/chibi-tts"
+      },
+      "installed": true,
+      "description": "Japanese text-to-speech (chibi-tts) with yamato/mio voices",
+      "version": "0.1.7",
+      "voices": [
+        {
+          "name": "yamato",
+          "attribution": {
+            "name": "simulacra-inc",
+            "url": "https://github.com/simulacra-inc/chibi-tts"
+          },
+          "installed": true,
+          "description": "chibi-tts voice yamato",
+          "version": null,
+          "languages": [
+            "ja"
+          ],
+          "speakers": null
+        },
+        {
+          "name": "mio",
+          "attribution": {
+            "name": "simulacra-inc",
+            "url": "https://github.com/simulacra-inc/chibi-tts"
+          },
+          "installed": true,
+          "description": "chibi-tts voice mio",
+          "version": null,
+          "languages": [
+            "ja"
+          ],
+          "speakers": null
+        }
+      ],
+      "supports_synthesize_streaming": false
+    }
+  ],
+  "handle": [],
+  "intent": [],
+  "wake": [],
+  "mic": [],
+  "snd": []
+}

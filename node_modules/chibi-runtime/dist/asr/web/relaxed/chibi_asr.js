@@ -1,5 +1,65 @@
 /* @ts-self-types="./chibi_asr.d.ts" */
 
+/**
+ * A recording as it arrives, cut into utterances where the speaker pauses. It keeps its Recognizer's model.
+ */
+export class Listener {
+    static __wrap(ptr) {
+        const obj = Object.create(Listener.prototype);
+        obj.__wbg_ptr = ptr;
+        ListenerFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        ListenerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_listener_free(ptr, 0);
+    }
+    /**
+     * The end of the recording -> the same JSON, with the utterance that was being spoken.
+     * @returns {string}
+     */
+    finish() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.listener_finish(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * More of the recording, 16 kHz audio in pieces of any length -> {utterances, partial} as JSON: the utterances that
+     * ended in it, each what `recognize` gives with its `text`, its `start` and `end` in the recording in seconds and
+     * the `ms` it took, and the caption of the one being spoken.
+     * @param {Int16Array | number[]} samples
+     * @returns {string}
+     */
+    push(samples) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passArray16ToWasm0(samples, wasm.__wbindgen_malloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.listener_push(this.__wbg_ptr, ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) Listener.prototype[Symbol.dispose] = Listener.prototype.free;
+
 export class Recognizer {
     static __wrap(ptr) {
         const obj = Object.create(Recognizer.prototype);
@@ -42,6 +102,15 @@ export class Recognizer {
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
+    }
+    /**
+     * A Listener for one recording. `pause` is the seconds of quiet that end an utterance, 0.6 when left out.
+     * @param {number | null} [pause]
+     * @returns {Listener}
+     */
+    listen(pause) {
+        const ret = wasm.recognizer_listen(this.__wbg_ptr, isLikeNone(pause) ? Number.MAX_SAFE_INTEGER : Math.fround(pause));
+        return Listener.__wrap(ret);
     }
     /**
      * 16 kHz audio -> {kana, ctc, beam, prefix, cands, sel, frames, nodes, time} as JSON.
@@ -150,6 +219,9 @@ function __wbg_get_imports() {
     };
 }
 
+const ListenerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_listener_free(ptr, 1));
 const RecognizerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_recognizer_free(ptr, 1));
@@ -186,6 +258,10 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passArray16ToWasm0(arg, malloc) {

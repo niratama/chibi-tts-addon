@@ -18,8 +18,24 @@ export class Reader {
         wasm.__wbg_reader_free(ptr, 0);
     }
     /**
-     * Adds a word of four or more Latin letters, or a phrase of words joined by single spaces, or replaces its
-     * reading; the reading is katakana and ー.
+     * Adds the words of a dictionary file, or replaces their readings, and returns how many words there are then. A file
+     * that is not one throws and leaves the words as they were.
+     * @param {string} tsv
+     * @returns {number}
+     */
+    add_dictionary(tsv) {
+        const ptr0 = passStringToWasm0(tsv, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.reader_add_dictionary(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Adds a word, or replaces its reading: katakana, with ー for a long vowel and ' after the mora the pitch falls after
+     * (フカ'ツ), at the start where it does not fall ('サクラ); without ' the model decides. Throws where word_error gives
+     * a reason.
      * @param {string} word
      * @param {string} reading
      */
@@ -53,7 +69,7 @@ export class Reader {
     }
     /**
      * A sentence in NFKC -> {"tokens": the readings with their marks, "reading": the kana, "long": whether each mora is
-     * long} as JSON. A sentence longer than the model reads gives empty readings and an "error".
+     * long} as JSON. A sentence longer than the model reads gives empty readings, an "error" and "too_long": true.
      * @param {string} text
      * @returns {string}
      */
@@ -74,7 +90,7 @@ export class Reader {
     /**
      * A sentence in NFKC -> layer 1 of layout ja-l1-1 as JSON: {"layout": "ja-l1-1", "symbols", "pitch" (0 to 3),
      * "tokens"}. Vowels are not devoiced: the voice model's rule devoice-v2 does that. A sentence that cannot be read
-     * gives no symbols and an "error".
+     * gives no symbols and an "error", with "too_long": true where shorter pieces of it can be read.
      * @param {string} text
      * @returns {string}
      */
@@ -93,9 +109,62 @@ export class Reader {
         }
     }
     /**
-     * Replaces the English words with those of a dictionary file (the line chibi-yomi-words 2, then a word or phrase, a
-     * tab and its kana a line) and returns how many there are. A file that is not one throws and leaves the words as
-     * they were.
+     * What read_layer1 gives, with `words` as read_with_words takes them.
+     * @param {string} text
+     * @param {readonly (readonly [word: string, reading: string])[]} words
+     * @returns {string}
+     */
+    read_layer1_with_words(text, words) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.reader_read_layer1_with_words(this.__wbg_ptr, ptr0, len0, words);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * What read gives, with the readings of `words` for this sentence alone, before the dictionary's of the same words.
+     * Throws for a word that word_error gives a reason for, whether or not the sentence has it.
+     * @param {string} text
+     * @param {readonly (readonly [word: string, reading: string])[]} words
+     * @returns {string}
+     */
+    read_with_words(text, words) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.reader_read_with_words(this.__wbg_ptr, ptr0, len0, words);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * Replaces the words with those of a dictionary file and returns how many there are. The file has the line
+     * chibi-yomi-words 3, then a word, a tab and its reading a line, as add_word takes them; after chibi-yomi-words 2 there
+     * are English words alone, without accents. A file that is not one throws and leaves the words as they were.
      * @param {string} tsv
      * @returns {number}
      */
@@ -107,6 +176,32 @@ export class Reader {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Why a word and its reading cannot be used, or undefined where they can.
+     * @param {string} word
+     * @param {string} reading
+     * @returns {string | undefined}
+     */
+    word_error(word, reading) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(word, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(reading, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.reader_word_error(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        let v3;
+        if (ret[0] !== 0) {
+            v3 = getStringFromWasm0(ret[0], ret[1]);
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v3;
     }
 }
 if (Symbol.dispose) Reader.prototype[Symbol.dispose] = Reader.prototype.free;
@@ -155,8 +250,40 @@ function __wbg_get_imports() {
             const ret = wasm.memory;
             return ret;
         },
+        __wbg___wbindgen_string_get_7ce8eee7fd327545: function(arg0, arg1) {
+            const obj = arg1;
+            const ret = typeof(obj) === 'string' ? obj : undefined;
+            var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            var len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
+        },
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
+        },
+        __wbg_at_29dda864df8520d1: function(arg0, arg1) {
+            const ret = arg0[arg1 >>> 0];
+            return ret;
+        },
+        __wbg_isArray_181eee9e42397260: function(arg0) {
+            const ret = Array.isArray(arg0);
+            return ret;
+        },
+        __wbg_length_2a9b7bd1d5e3d757: function(arg0) {
+            const ret = arg0.length;
+            return ret;
+        },
+        __wbg_normalize_ee23fe2bd416bcd0: function(arg0, arg1, arg2, arg3) {
+            const ret = arg1.normalize(getStringFromWasm0(arg2, arg3));
+            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
+        },
+        __wbindgen_generic_0000000000000001: function(arg0, arg1) {
+            // Cast intrinsic for `Ref(String) -> Externref`.
+            const ret = getStringFromWasm0(arg0, arg1);
+            return ret;
         },
         __wbindgen_init_externref_table: function() {
             const table = wasm.__wbindgen_externrefs;
@@ -182,6 +309,14 @@ function getArrayF64FromWasm0(ptr, len) {
     return getFloat64ArrayMemory0().subarray(ptr / 8, ptr / 8 + len);
 }
 
+let cachedDataViewMemory0 = null;
+function getDataViewMemory0() {
+    if (cachedDataViewMemory0 === null || cachedDataViewMemory0.buffer.detached === true || (cachedDataViewMemory0.buffer.detached === undefined && cachedDataViewMemory0.buffer !== wasm.memory.buffer)) {
+        cachedDataViewMemory0 = new DataView(wasm.memory.buffer);
+    }
+    return cachedDataViewMemory0;
+}
+
 let cachedFloat64ArrayMemory0 = null;
 function getFloat64ArrayMemory0() {
     if (cachedFloat64ArrayMemory0 === null || cachedFloat64ArrayMemory0.byteLength === 0) {
@@ -201,6 +336,10 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {
@@ -280,6 +419,7 @@ function __wbg_finalize_init(instance, module) {
     wasmInstance = instance;
     wasm = instance.exports;
     wasmModule = module;
+    cachedDataViewMemory0 = null;
     cachedFloat64ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();

@@ -39,6 +39,14 @@ export class Synthesizer {
         return Synthesizer.__wrap(ret[0]);
     }
     /**
+     * The samples of a frame.
+     * @returns {number}
+     */
+    hop() {
+        const ret = wasm.synthesizer_hop(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * The most ids an utterance may have, edge tokens included.
      * @returns {number}
      */
@@ -73,7 +81,8 @@ export class Synthesizer {
     }
     /**
      * Audio at the model's sample rate. `noise` and `phase_white`, when not empty, replace the generated noise and the
-     * white noise of the phase noise, for comparing with PyTorch.
+     * white noise of the phase noise, for comparing with PyTorch. `timing` changes the frames of the tokens between their
+     * prediction, at `speed`, and the rest of the model; what it throws, this throws. It must not call this Synthesizer.
      * @param {Uint32Array | number[]} ids
      * @param {Uint32Array | number[]} stress
      * @param {number} voice
@@ -83,9 +92,10 @@ export class Synthesizer {
      * @param {number} seed
      * @param {Float32Array | number[]} noise
      * @param {Float32Array | number[]} phase_white
+     * @param {((frames: Uint32Array) => Uint32Array) | null} [timing]
      * @returns {Float32Array}
      */
-    synthesize(ids, stress, voice, speed, pitch_shift, pitch_range, seed, noise, phase_white) {
+    synthesize(ids, stress, voice, speed, pitch_shift, pitch_range, seed, noise, phase_white, timing) {
         const val5 = +voice;
         const val6 = +speed;
         const val7 = +pitch_shift;
@@ -108,7 +118,7 @@ export class Synthesizer {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
             throw e;
         }
-        const ret = wasm.synthesizer_synthesize(this.__wbg_ptr, ptr0, len0, ptr1, len1, val5, val6, val7, val8, val9, ptr2, len2, ptr3, len3);
+        const ret = wasm.synthesizer_synthesize(this.__wbg_ptr, ptr0, len0, ptr1, len1, val5, val6, val7, val8, val9, ptr2, len2, ptr3, len3, isLikeNone(timing) ? 0 : addToExternrefTable0(timing));
         if (ret[3]) {
             throw takeFromExternrefTable0(ret[2]);
         }
@@ -176,6 +186,15 @@ function __wbg_get_imports() {
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
+        __wbg_call_7c2a80e03efc391c: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+            var v0 = getArrayU32FromWasm0(arg3, arg4).slice();
+            wasm.__wbindgen_free(arg3, arg4 * 4, 4);
+            const ret = arg1.call(arg2, v0);
+            const ptr2 = passArray32ToWasm0(ret, wasm.__wbindgen_malloc);
+            const len2 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len2, true);
+            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr2, true);
+        }, arguments); },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
@@ -199,6 +218,12 @@ function __wbg_get_imports() {
 const SynthesizerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_synthesizer_free(ptr, 1));
+
+function addToExternrefTable0(obj) {
+    const idx = wasm.__externref_table_alloc();
+    wasm.__wbindgen_externrefs.set(idx, obj);
+    return idx;
+}
 
 function getArrayF32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
@@ -269,6 +294,19 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function handleError(f, args) {
+    try {
+        return f.apply(this, args);
+    } catch (e) {
+        const idx = addToExternrefTable0(e);
+        wasm.__wbindgen_exn_store(idx);
+    }
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passArray32ToWasm0(arg, malloc) {
