@@ -7,7 +7,19 @@
 // found on the Atom gadget: e.g. "2:55〜10:03" and "**睡眠**" were spoken
 // incorrectly without this preprocessing.
 
-export function normalizeForSpeech(text) {
+// Per-reader reading fixes: words a specific reader misreads, replaced
+// with katakana before it sees the text. Mecari reads 朝食前 as
+// アサショクゼン (verified 2026-12-25); chibi-yomi and LexiBit read it
+// correctly, and the katakana form shifts their accent, so the fix is
+// applied only for mecari.
+const READING_FIXES = {
+  mecari: [["朝食前", "チョウショクマエ"]],
+};
+
+export function normalizeForSpeech(text, reader) {
+  for (const [word, reading] of READING_FIXES[reader] || []) {
+    text = text.split(word).join(reading);
+  }
   const linesOut = [];
   for (const rawLine of text.split("\n")) {
     let line = rawLine.replace(/\r$/, "").trimStart();

@@ -41,3 +41,14 @@ test("plain text passes through", () => {
     "朝食前の薬の時間です。",
   );
 });
+
+test("mecari reading fix for 朝食前", () => {
+  assert.equal(
+    normalizeForSpeech("朝食前の薬の時間です。", "mecari"),
+    "チョウショクマエの薬の時間です。",
+  );
+  assert.equal(
+    normalizeForSpeech("朝食前の薬の時間です。", "chibi-yomi"),
+    "朝食前の薬の時間です。",
+  );
+});

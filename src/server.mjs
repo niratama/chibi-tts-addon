@@ -21,7 +21,7 @@ import { normalizeForSpeech } from "./normalize.mjs";
 import { R2Client } from "./r2.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.8";
+const VERSION = "0.1.9";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
@@ -123,7 +123,9 @@ console.log(
 );
 
 function synthesize(text, voice) {
-  const { audio } = speaker.speak(normalizeForSpeech(text), { voice });
+  const { audio } = speaker.speak(normalizeForSpeech(text, options.reader), {
+    voice,
+  });
   const floats = Float32Array.from(audio);
   limitPeak(floats);
   const pcm = new Int16Array(floats.length);
