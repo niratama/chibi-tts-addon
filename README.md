@@ -26,7 +26,9 @@ no text leaves the machine.
 3. Open it, **Install**, then **Start**. Check the log for
    `wyoming listening` / `http listening` lines.
 4. (Optional) In the add-on **Configuration** tab, set the default
-   `voice` (`yamato` or `mio`) and an `http_token` if you want the HTTP
+   `voice` (`yamato` or `mio`), `reader` (`chibi-yomi` default, `lexibit`,
+   or `mecari` — the reading/accent frontend; all models are vendored,
+   restart to switch), and an `http_token` if you want the HTTP
    API to require `Authorization: Bearer <token>`. Restart the add-on
    after changing options.
 
@@ -128,5 +130,9 @@ updates by the version number.
 
 - chibi-tts, chibi-yomi, chibi-runtime: Apache-2.0 (simulacra-inc).
   Model weights are vendored under `models/` in Hugging Face layout.
+- LexiBit-Yomi reader (optional): model and dictionary CC BY-SA 4.0
+  (sizumita), runtime package chibi-runtime-lexibit.
+- Mecari reader (optional): Apache-2.0 (Google), package
+  chibi-runtime-mecari; not made or endorsed by Google.
 - wasm-media-encoders: MIT (bundles the LAME MP3 encoder, LGPL).
 - This add-on's own code: Apache-2.0.

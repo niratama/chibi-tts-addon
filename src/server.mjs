@@ -21,7 +21,7 @@ import { normalizeForSpeech } from "./normalize.mjs";
 import { R2Client } from "./r2.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.7";
+const VERSION = "0.1.8";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
@@ -42,6 +42,7 @@ function loadOptions() {
   }
   return {
     voice: fileOptions.voice || process.env.CHIBI_VOICE || "yamato",
+    reader: fileOptions.reader || process.env.CHIBI_READER || "chibi-yomi",
     httpToken: fileOptions.http_token ?? process.env.CHIBI_HTTP_TOKEN ?? "",
     wyomingPort: Number(process.env.WYOMING_PORT || 10200),
     httpPort: Number(process.env.HTTP_PORT || 10201),
@@ -68,7 +69,26 @@ const options = loadOptions();
 // ---------------------------------------------------------------------------
 
 const loadStart = performance.now();
-const speaker = await load("chibi-tts", { base: options.modelsBase });
+// Reader (reading/accent frontend): chibi-yomi (default, bundled with
+// chibi-runtime), or the alternative readers vendored alongside it.
+// All model files live under ../models, so no network is needed.
+let reader;
+if (options.reader === "lexibit") {
+  const { loadLexiBit } = await import("chibi-runtime-lexibit");
+  reader = await loadLexiBit({ base: options.modelsBase });
+} else if (options.reader === "mecari") {
+  const { loadMecari } = await import("chibi-runtime-mecari");
+  reader = await loadMecari({ base: options.modelsBase });
+} else if (options.reader !== "chibi-yomi") {
+  console.error(
+    `unknown reader "${options.reader}", falling back to chibi-yomi`,
+  );
+  options.reader = "chibi-yomi";
+}
+const speaker = await load("chibi-tts", {
+  base: options.modelsBase,
+  ...(reader ? { reader } : {}),
+});
 const voices = speaker.voices;
 const sampleRate = speaker.sampleRate;
 if (!voices.includes(options.voice)) {
@@ -79,7 +99,7 @@ if (!voices.includes(options.voice)) {
 }
 console.log(
   `chibi-tts loaded in ${(performance.now() - loadStart).toFixed(0)} ms, ` +
-    `voices=${JSON.stringify(voices)} sampleRate=${sampleRate} defaultVoice=${options.voice}`,
+    `voices=${JSON.stringify(voices)} sampleRate=${sampleRate} defaultVoice=${options.voice} reader=${options.reader}`,
 );
 
 // One MP3 encoder instance, reconfigured per request. Synthesis and encoding
@@ -371,6 +391,7 @@ const httpServer = http.createServer((req, res) => {
       version: VERSION,
       voices,
       defaultVoice: options.voice,
+      reader: options.reader,
       sampleRate,
     });
     return;
