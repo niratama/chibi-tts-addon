@@ -1,5 +1,7 @@
 # Chibi TTS (Home Assistant add-on)
 
+[日本語版 README](README.ja.md)
+
 Japanese text-to-speech with [chibi-tts](https://github.com/simulacra-inc/chibi-tts)
 (voices: **yamato**, **mio**), served from one small Node process over two
 interfaces:
@@ -53,6 +55,7 @@ token; bucket-scoped tokens only work with the S3-compatible API, which
 is what the add-on uses. Uploaded announcements under `announce/` are
 deleted after 3 days. The returned URL is a presigned GET URL
 (valid 10 minutes), so the bucket can stay private with no custom domain.
+Full setup walkthrough: [docs/echo-r2.md](docs/echo-r2.md).
 
 ## HTTP API
 

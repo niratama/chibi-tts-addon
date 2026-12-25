@@ -21,7 +21,7 @@ import { normalizeForSpeech } from "./normalize.mjs";
 import { R2Client } from "./r2.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
-const VERSION = "0.1.10";
+const VERSION = "0.1.11";
 const MAX_TEXT_CHARS = 500;
 const MAX_HTTP_BODY = 64 * 1024;
 const WYOMING_CHUNK_SAMPLES = 2048;
