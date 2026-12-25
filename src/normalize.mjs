@@ -9,11 +9,12 @@
 
 // Per-reader reading fixes: words a specific reader misreads, replaced
 // with katakana before it sees the text. Mecari reads 朝食前 as
-// アサショクゼン (verified 2026-12-25); chibi-yomi and LexiBit read it
-// correctly, and the katakana form shifts their accent, so the fix is
-// applied only for mecari.
+// アサショクゼン (verified 2026-12-25). Replacing with 朝食まえ keeps
+// the natural accent チョーショクマ'エ; the katakana form shifts it to
+// チョーショ'クマエ. chibi-yomi and LexiBit read 朝食前 correctly, so
+// the fix is applied only for mecari.
 const READING_FIXES = {
-  mecari: [["朝食前", "チョウショクマエ"]],
+  mecari: [["朝食前", "朝食まえ"]],
 };
 
 export function normalizeForSpeech(text, reader) {

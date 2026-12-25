@@ -1,6 +1,6 @@
 {
   "name": "chibi-tts-addon",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "description": "Home Assistant add-on: chibi-tts (yamato/mio) via Wyoming protocol and HTTP",
